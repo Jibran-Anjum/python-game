@@ -24,7 +24,15 @@ class Action(ItemLocation):
         self.setName()
 
         print("-------------------------------")
-        print(f"Welcome {self.__name}... You've Begin to play the game!\nHere's your challenge move to 'North', 'South', and 'East'to collect the weapon.\nMove to 'West' if you think you have collected the tools to fight the monster.\nIf you want to quit (because you're scare) just type 'quit'")
+        print(f"Welcome {self.__name}...\n\n \
+                You've Begin to play the game!\n\n \
+                Here's your challenge;\n \
+                1. move to 'North' \n \
+                2. move to 'South' \n \
+                3. move to 'East' \n \
+                There you'll find weapons to collect.\n \
+                \nMove to 'West' if you think you have collected the tools to fight the monster.\n\n \
+                If you want to quit (because you're scare) just type 'quit'")
         print("-------------------------------")
 
 
@@ -32,25 +40,21 @@ class Action(ItemLocation):
 
             move_to = input("Your Move: ")
 
-            # Try-Except block if in any-case the key is invalid
-            try:
-                item_at_the_location = self.item_location[move_to.lower()]
-            except:
-                print("--> Invalid Input")
-                continue
-            
             # conditions based on the input of the user
             if move_to.lower() == "north":
+                item_at_the_location = self.item_location["north"]
                 if item_at_the_location not in self.items_collected:
                     self.items_collected.append(item_at_the_location)
                     print(f"--> You've collected '{item_at_the_location}' in {move_to.lower()}")
                     
             elif move_to.lower() == "south":
+                item_at_the_location = self.item_location["south"]
                 if item_at_the_location not in self.items_collected:
                     self.items_collected.append(item_at_the_location)
                     print(f"--> You've collected '{item_at_the_location}' in {move_to.lower()}.")
                     
             elif move_to.lower() == "east":
+                item_at_the_location = self.item_location["east"]
                 if item_at_the_location not in self.items_collected:
                     self.items_collected.append(item_at_the_location)
                     print(f"--> You've collected '{item_at_the_location}' in {move_to.lower()}.")
@@ -73,3 +77,6 @@ class Action(ItemLocation):
             elif move_to.lower() == "quit":
                 print("--> Bye Bye... Take care")
                 break
+            else:
+                print("Invalid Input")
+                continue

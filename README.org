@@ -12,4 +12,4 @@ items in order to be fully equipped to fight the monster, that'll be on one of t
 all of the items you'll simply defeat the monster, otherwise you'll lose.
 
 ** UML Diagram
-[[./Diagram.png]]
+[[./theRPG/Diagram.png]]
