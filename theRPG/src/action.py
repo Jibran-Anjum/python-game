@@ -66,6 +66,7 @@ class Action(ItemLocation):
                     time.sleep(2)
                     print("\n--> You've Won!!!")
                     print("-----------------------------------------------\n")
+                    self.items_collected.clear()
                     break
                 else:
                     print("\n-----------------------------------------------")
@@ -73,6 +74,7 @@ class Action(ItemLocation):
                     time.sleep(2)
                     print("\n--> You've Lost, since you didn't collected all of the items.")
                     print("-----------------------------------------------\n")
+                    self.items_collected.clear()
                     break
             elif move_to.lower() == "quit":
                 print("--> Bye Bye... Take care")
