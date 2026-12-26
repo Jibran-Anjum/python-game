@@ -1,4 +1,5 @@
-#include "theGame.cpp"
+#include "mainmenu.h"
+#include "theGame.h"
 
 void menu() {
   while (true) {

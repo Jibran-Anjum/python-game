@@ -1,11 +1,6 @@
 #include <iostream>
-#include <cstdlib>
-#include <vector>
-#include <algorithm>
-#include <thread>
-#include <chrono>
 
-#include "mainmenu.cpp"
+#include "mainmenu.h"
 
 void clearScreen() {
 

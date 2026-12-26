@@ -1,8 +1,7 @@
+#include "theGame.h"
+
 void theGame() {
-  std::string result = "";
-  
-  std::string location = "";
-  
+
   std::vector<std::string> items_collected;
 
   std::string name = "";
@@ -29,21 +28,21 @@ void theGame() {
 
     if (move_to == "north") {
       if (std::find(items_collected.begin(), items_collected.end(), "sword") != items_collected.end()) {
-          continue;
+        std::cout << "You've already collected the sword.\n";
         } else {
           items_collected.push_back("sword");
           std::cout << "sword is collected from north\n";
         }
     } else if (move_to == "south") {
       if (std::find(items_collected.begin(), items_collected.end(), "dagger") != items_collected.end()) {
-        continue;
+        std::cout << "You've already collected the dagger.\n";
       } else {
         items_collected.push_back("dagger");
         std::cout << "dagger is collected from south\n";
       }
     } else if (move_to == "east") {
       if (std::find(items_collected.begin(), items_collected.end(), "bow and arrow") != items_collected.end()) {
-        continue;
+        std::cout << "You've already collected bow and arrow.\n";
       } else {
         items_collected.push_back("bow and arrow");
         std::cout << "bow and arrow is collected from east\n";
@@ -60,6 +59,9 @@ void theGame() {
         std::cout << "You've Lost! Maybe you didn't collect all of the weapons...\n Try Again\n";
         break;
       }
+    } else if (move_to == "quit") {
+      std::cout << "Bye Bye...\n";
+      std::exit(EXIT_FAILURE);
     } else {
       std::cout << "Invalid input!\n";
       continue;
