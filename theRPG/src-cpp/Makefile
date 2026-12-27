@@ -1,5 +1,5 @@
 game: main.o mainmenu.o theGame.o
-	g++ main.o mainmenu.o theGame.o -o game
+	g++ -std=c++23 -Wall -Wextra main.o mainmenu.o theGame.o -o game
 
 main.o: main.cpp
 	g++ -c main.cpp
@@ -11,4 +11,4 @@ theGame.o: theGame.cpp theGame.h
 	g++ -c theGame.cpp
 
 clean:
-	rm *.o game
+	rm -f *.o game

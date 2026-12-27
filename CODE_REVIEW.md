@@ -4,82 +4,76 @@
 
 It works as a beginner console game, and the Python original is a reasonable first project. However, it is not built in a very maintainable manner: both versions have structural shortcuts that will cause problems as soon as you add features.
 
-The C++ port in `theRPG/src-cpp/` has improved substantially in **build structure**: it is now split into separate translation units with headers and builds cleanly via a `Makefile` (even with `-Wall -Wextra -pedantic`). The remaining C++ problems are **gameplay design** (duplicated, hard-coded item logic) and **input robustness** (no case normalization, no `std::cin` state check, intentional quit exits with a failure status). The Python side has not changed since the last review.
+The C++ port in `theRPG/src-cpp/` has improved substantially in **build structure and input safety**: it is split into separate translation units with headers, builds via a `Makefile`, handles EOF/stream errors cleanly, and quits with a success status. The remaining C++ problems are **input normalization and feedback** and **gameplay design** (duplicated, hard-coded item logic). The Python side has not changed since the first review.
 
-## Progress since the previous review
-
-Of the 21 issue bullets from the previous review:
-
-| Status | Count | What |
-| --- | --- | --- |
-| Fully fixed | 6 | `.cpp`-in-`.cpp` includes, self-contained `theGame.cpp`, unused includes in `main.cpp`, `Makefile` added, dead variables/redundant `continue` removed, `quit` implemented in the game loop |
-| Partially fixed | 3 | Build instructions still missing from `README.org`; `quit` uses `EXIT_FAILURE` and terminates the process; `game` binary untracked but not ignored |
-| Still open | 12 | Data-driven logic, input normalization/EOF safety, `system("clear")`, all Python issues, repository hygiene |
-
-Within `src-cpp` specifically, roughly **half of the structural issues are resolved**, but none of the gameplay/input-robustness issues are.
+**Status: 13 issues solved/completed, 12 items still present (3 high priority).**
 
 ## What's decent
 
 - Simple, clear flow: menu -> player name -> explore -> win/loss check, with readable console output.
 - The Python side has the right instinct for separating data from logic (`theRPG/src/location.py` holds the location-to-item map).
 - No memory-safety issues in C++; `std::vector` and `std::find` are used sensibly.
-- C++ now uses proper headers (`mainmenu.h`, `theGame.h`) with separate compilation and linking, and `theGame.cpp` includes what it needs instead of relying on transitive includes.
-- Duplicate collection now prints a helpful `"You've already collected ..."` message instead of silently doing nothing.
+- C++ now uses proper headers (`mainmenu.h`, `theGame.h`) with separate compilation and linking, and `theGame.cpp` includes what it needs directly.
+- Duplicate collection prints a helpful `"You've already collected ..."` message, and EOF/closed stdin exits cleanly instead of spinning.
 
-## Issues
+## Solved / Completed
 
-### 1. C++ build structure (high priority)
+1. **No more `.cpp`-in-`.cpp` includes.** `main.cpp` includes `mainmenu.h` and `mainmenu.cpp` includes `theGame.h`; the three sources compile and link as separate translation units.
+2. **`theGame.cpp` is self-contained.** It includes `<iostream>`, `<chrono>`, `<thread>`, `<vector>`, `<algorithm>` directly instead of relying on `main.cpp`'s transitive includes.
+3. **Unused includes removed from `main.cpp`** (`<cstdlib>`, `<vector>`, `<algorithm>`, `<thread>`, `<chrono>`).
+4. **`theGame.h` is minimal.** Only `#pragma once` and `void theGame();`; implementation-only includes were moved to `theGame.cpp`.
+5. **Build file added:** `theRPG/src-cpp/Makefile` with separate object targets.
+6. **`make clean` fixed:** uses `rm -f *.o game`, so it no longer fails when no build artifacts exist.
+7. **C++ build instructions added to `README.org`** (`make` and `make clean`).
+8. **Dead code removed:** `result` and `location` variables deleted, duplicate-item branches now give feedback instead of silently `continue`-ing.
+9. **`quit` implemented in the game loop** (`theGame.cpp:85-88`) — it no longer falls through to "Invalid input!".
+10. **`.gitignore` / tracked artifacts cleaned up:** pattern fixed to `__pycache__/` (matches, verified with `git check-ignore`), tracked `game` binary and `__pycache__/*.pyc` files removed from git (commit `a93db21`).
+11. **EOF / stream-state checks added** (`mainmenu.cpp:19-21`, `theGame.cpp:20-22,40-50`). `./game < /dev/null` now terminates cleanly with exit status `0` instead of spinning forever printing "Invalid Input".
+12. **`quit` returns cleanly to the menu.** `theGame.cpp:87` uses `break` instead of `std::exit(EXIT_FAILURE)`; an intentional quit now exits the program with status `0`.
+13. **Emacs autosave/lock artifacts removed** from the working tree (`#CODE_REVIEW.md#`, `.#CODE_REVIEW.md` are no longer present).
 
-- [x] `theRPG/src-cpp/main.cpp` does `#include "mainmenu.cpp"`, and `mainmenu.cpp` does `#include "theGame.cpp"`. Including `.cpp` files pulls whole translation units into one another; it only works because everything is compiled as a single source file. Adding a second translation unit or a proper build produces duplicate symbols. Fixed with `mainmenu.h` / `theGame.h` and separate compilation.
-- [x] `theGame.cpp` has no `#include` directives at all. It only compiles because `main.cpp` happened to include `<vector>`, `<algorithm>`, `<thread>`, and `<chrono>` beforehand. Fixed: `theGame.cpp` includes `theGame.h` which supplies those headers.
-- [x] `main.cpp` has unused includes (`<cstdlib>`, `<vector>`, `<algorithm>`, `<thread>`, `<chrono>`). Removed.
-- [x] There is no build file (`Makefile` / `CMakeLists.txt`) for the C++ version; added `theRPG/src-cpp/Makefile` with separate object targets.
-- [ ] There are still no build/run instructions for the C++ version; `README.org` only describes running `main.py`. Add a short `make` / `./game` section.
-- [ ] `theGame.h` includes `<vector>`, `<algorithm>`, `<chrono>`, and `<thread>` even though it only declares `void theGame();`. Move implementation-only includes into `theGame.cpp` so the header stays minimal.
-- [ ] `Makefile` uses plain `g++` with no compiler/flag variables or warnings (`-Wall -Wextra`), and `make clean` runs `rm *.o game`, which **fails with exit code 2 when no build artifacts exist**. Use `rm -f` and standard variables (`CXX`, `CXXFLAGS`).
+## Still present (must be solved)
 
-### 2. Shared mutable state and questionable class design (Python)
+### High priority — C++ input and gameplay logic
 
-- `Action` inherits from `ItemLocation` purely to read a dictionary. That is not an "is-a" relationship; composition or a module-level configuration would be cleaner.
-- `items_collected` (and `current_location`) in `theRPG/src/action.py` are **class attributes**, not instance attributes, so all `Action` instances share the same list. The uncommitted addition of `self.items_collected.clear()` is a workaround for this state leak; initializing `self.items_collected = []` in `__init__` would fix the root cause.
-- `current_location` is declared but never used.
-- `setName()` / `getName()` is unnecessary boilerplate; pass the name into `__init__` instead.
-- `theRPG/src/main.py` executes everything at module level with no `if __name__ == "__main__":` guard and calls `quit()` instead of `sys.exit()` or breaking out of the loop.
+1. [ ] **Case-sensitive input in C++.** `theGame.cpp:52-88` accepts only exact lowercase directions and `"quit"`; `mainmenu.cpp:23,27` accepts only `"quit"`/`"Quit"` and `"start"`/`"Start"`. Normalize every input with a single `toLower()` helper, matching Python's `.lower()`.
+2. [ ] **Duplicated, hard-coded item logic.** `theGame.cpp:52-85` repeats the same "find item -> append -> print" block three times, then hard-codes all three item names again in the `west` victory check (`theGame.cpp:75`). Replace with one direction -> item map that drives both collection and the required-items check.
+3. [ ] **New regression — invalid moves are silently ignored.** When the final `else` branch was removed from `theGame.cpp`, unrecognized input stopped producing `"Invalid input!"` (verified: `start` -> `Bob` -> `banana` -> `quit` shows `>> >> Bye Bye...` with no error message). Re-add an `else` branch for unknown moves.
 
-### 3. Duplicated logic and hardcoding
+### Medium priority — build and header hygiene
 
-- [ ] `theRPG/src-cpp/theGame.cpp` repeats the same "find item -> append -> print" block three times with hard-coded strings, then hard-codes all three item names again in the `west` victory check. A single location-to-item map can drive both collection and the required-items check (as the Python version partly does).
-- [x] `result` and `location` in `theGame.cpp` were dead variables; the `continue` statements at the end of branches were redundant. Removed, and duplicate-item branches now give feedback.
+4. [ ] **Makefile flags are on the wrong line.** `Makefile:2` has `-std=c++23 -Wall -Wextra` on the *link* command, while the compile rules (`Makefile:5,8,11`) are bare `g++ -c ...`, so warnings/standard are never applied during compilation. Introduce `CXX ?= g++` and `CXXFLAGS ?= -std=c++23 -Wall -Wextra`, use them in all rules, add `main.o: main.cpp mainmenu.h`, and mark `clean` as `.PHONY`.
+5. [ ] **Missing explicit standard headers.** `main.cpp:8,10` calls `system()` without `#include <cstdlib>`; `theGame.cpp:47` uses `std::numeric_limits<std::streamsize>::max()` without `#include <limits>`. Both currently compile only via transitive includes — the same fragile-include class as the issue fixed in `theGame.cpp`.
+6. [ ] **`mainmenu.h` still includes `<iostream>`** even though it only declares `void menu();`. Remove it (same cleanup already done for `theGame.h`).
 
-### 4. Input handling is inconsistent and fragile
+### Medium priority — repository hygiene
 
-- [ ] Python normalizes input with `.lower()`; C++ only accepts exact lowercase `"north"`, `"south"`, `"east"`, `"west"` and `"quit"` in the game loop (`mainmenu.cpp` accepts only `"quit"`/`"Quit"` and `"start"`/`"Start"`). Capitalized or mixed-case input fails in C++. Use a single `toLower()` helper on every input.
-- [x] The C++ game tells the player to type `'quit'`, but `quit` was not implemented in the game loop — it fell through to "Invalid input!". A `quit` branch now exists.
-- [ ] **New:** the `quit` branch in `theGame.cpp` calls `std::exit(EXIT_FAILURE)`, so a deliberate quit returns exit status 1 (failure) and kills the whole process instead of returning cleanly to `menu()`. Return from `theGame()` (e.g. `bool theGame()` indicating whether to keep playing) and use `EXIT_SUCCESS` / normal return for exit.
-- [ ] In C++, `std::cin >> choice` / `std::cin >> move_to` have no stream-state check, so on EOF or closed stdin the loops spin forever printing "Invalid Input" (measured: >1,000,000 lines in 1 second with `./game < /dev/null`). Check `if (!std::cin)` and break/return.
-- [ ] `system("clear")` / `system("cls")` in `main.cpp` (and `os.system(...)` in `main.py`) is platform-specific shell execution; avoid it or use ANSI escape codes.
+7. [ ] **C++ build output is not ignored.** Running `make` leaves untracked `theRPG/src-cpp/game` and `*.o` files in the source directory (currently present). Add `theRPG/src-cpp/game` and `*.o` to `.gitignore`, or build into a separate `build/` directory.
 
-### 5. Limited game mechanics
+### Python side (untouched since the first review)
 
-- Going `west` is a single pass/fail check based on owning three items: no combat, no stats, no randomness, and no way to retry after losing (the game breaks back to the menu).
-- There is no real movement graph or notion of current location; revisiting a location silently does nothing.
-- Fine for a first exercise, but there is no foundation yet for adding rooms, enemies, or items.
+8. [ ] **Shared mutable state and class design** (`theRPG/src/action.py`, `theRPG/src/location.py`, `theRPG/src/main.py`):
+    - `Action` inherits from `ItemLocation` purely to read a dictionary — use composition or a module-level config.
+    - `items_collected` and `current_location` are **class attributes**, so all `Action` instances share one list; `self.items_collected.clear()` works around the leak instead of fixing it. Initialize `self.items_collected = []` in `__init__`.
+    - `current_location` is declared but never used.
+    - `setName()` / `getName()` is unnecessary boilerplate; pass the name into `__init__`.
+    - `main.py` runs everything at module level with no `if __name__ == "__main__":` guard and calls `quit()` instead of `sys.exit()` or breaking out of the loop.
 
-### 6. Repository hygiene
+### Low priority — mechanics, docs, and style
 
-- [ ] Compiled `__pycache__/*.pyc` files are still tracked in git and show up as modified. `.gitignore` was added, but its pattern `./theRPG/src/__pycache__/` has a leading `./` which git does **not** match (`git check-ignore` confirms it does not ignore those files). Fix the pattern to `theRPG/src/__pycache__/` (or `__pycache__/`), then `git rm --cached theRPG/src/__pycache__/*.pyc`.
-- [x] The compiled `game` binary was removed from git tracking.
-- [ ] [New] `.gitignore` does not ignore C++ build output: running `make` immediately leaves untracked `theRPG/src-cpp/game` and `*.o` files in the source directory. Add `theRPG/src-cpp/game` and `*.o` (or build into a `build/` directory).
-- The repo contains two independent implementations (Python and C++) without documentation explaining their relationship.
+9. [ ] **Limited game mechanics.** Going `west` is a single pass/fail check based on owning three items: no stats, randomness, combat, movement graph, current location, or retry after losing. Fine for a first exercise, but there is no foundation for adding rooms, enemies, or items.
+10. [ ] **Documentation gaps in `README.org`.** The title is still "My First Project in Python", "About the Game" describes only `main.py`, `cd ./python-game/theRPG/src-cpp` fails when run from the repo root, there is no `./game` run step, and nothing explains how the Python and C++ implementations relate.
+11. [ ] **`system("clear")` / `system("cls")`** in `main.cpp:5-13` (and `os.system(...)` in `main.py:8`) invokes a platform-specific shell command just to clear the screen. Avoid it or use ANSI escape codes / plain newlines.
+12. [ ] **Minor code nits:** redundant `continue;` at `mainmenu.cpp:32`; dead `move_to == "quit"` check inside the failed-read branch at `theGame.cpp:42` (`move_to` is still empty when extraction fails); misindented `} else {` at `theGame.cpp:55`; blocking 2-second `std::this_thread::sleep_for` calls at `theGame.cpp:77,81`.
 
 ## Suggested direction
 
 Keep the small console-game scope, but make it data-driven:
 
-1. [x] Split the C++ code into `main.cpp` + headers/sources, compile separately, and add a `Makefile` — **done**; polish `Makefile` (`-Wall -Wextra`, `rm -f`) and add build instructions to `README.org`.
-2. [ ] One `locations` table mapping direction -> `{description, item, enemy?}` that drives both item collection and the victory check (in `theGame.cpp`, replace the three copy-pasted blocks and the hard-coded `west` check).
+1. [x] Split the C++ code into `main.cpp` + headers/sources, compile separately, add a `Makefile`, handle EOF and clean `quit` — done; finish the `Makefile` flags/dependencies (item 4 above).
+2. [ ] One `locations` table mapping direction -> `{description, item, enemy?}` that drives both item collection and the victory check (item 2 above).
 3. [ ] One game-state class/struct with `inventory` and `location` as **instance** fields; no shared class-level mutable state (Python side too).
-4. [ ] Normalize input to lowercase, implement `quit` consistently in both versions (clean return, not `std::exit(EXIT_FAILURE)`), and check `std::cin` state before using input.
-5. [ ] Drop `system("clear")`, fix `.gitignore` (remove `./` prefix), untrack `__pycache__` and C++ build artifacts, and document how the Python and C++ versions relate.
+4. [ ] Normalize input to lowercase, restore invalid-input feedback, and keep `quit` consistent in both versions (items 1, 3 above).
+5. [ ] Drop `system("clear")`, add explicit standard includes, ignore C++ build artifacts, and document how the Python and C++ versions relate (items 5, 7, 10-11 above).
 
 That reduces the duplicated special cases into a small engine that is much easier to extend with new rooms, items, or combat.

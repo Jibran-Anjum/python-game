@@ -16,6 +16,10 @@ void menu() {
     std::cout << ">> ";
     std::cin >> choice;
 
+    if (!std::cin) {
+      return;
+    }
+
     if (choice == "quit" || choice == "Quit") {
       std::cout << "Bye bye...\n";
       break;

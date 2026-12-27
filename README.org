@@ -11,5 +11,24 @@ as a player. Then you'll have to move to one of four locations. In three of four
 items in order to be fully equipped to fight the monster, that'll be on one of the four locations. If you've collected
 all of the items you'll simply defeat the monster, otherwise you'll lose.
 
+* Execution of the C++ Version
+Go to the =src-cpp= folder.
+
+#+begin_src bash
+cd ./python-game/theRPG/src-cpp
+#+end_src
+
+Then just run the =make= command.
+
+#+begin_src bash
+make
+#+end_src
+
+If you want to remove the generated executables and =.o= object files, just run the following bash command;
+
+#+begin_src bash
+make clean
+#+end_src
+
 ** UML Diagram
 [[./theRPG/Diagram.png]]

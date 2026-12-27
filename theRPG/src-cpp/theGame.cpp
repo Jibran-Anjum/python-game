@@ -1,3 +1,9 @@
+#include <iostream>
+#include <chrono>
+#include <thread>
+#include <vector>
+#include <algorithm>
+
 #include "theGame.h"
 
 void theGame() {
@@ -7,8 +13,14 @@ void theGame() {
   std::string name = "";
 
   std::cout << "Enter name: ";
+  
   std::cin >> name;
-
+  
+  // cin check
+  if (!std::cin) {
+    return;
+  }
+  
   std::cout << "-------------------------------\n";
   std::cout << "Welcome " + name + "...\n\n";
   std::cout << "You've Begin to play the game!\n\n";
@@ -24,7 +36,18 @@ void theGame() {
   while (true) {
     std::string move_to = "";
     std::cout << ">> ";
-    std::cin >> move_to;
+
+    if (!(std::cin >> move_to)) {
+      
+      if (std::cin.eof() || std::cin.bad() || move_to == "quit") {
+        break;
+      }
+      
+      std::cin.clear();
+      std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+      std::cout << "Invalid Input\n";
+      continue;
+    }
 
     if (move_to == "north") {
       if (std::find(items_collected.begin(), items_collected.end(), "sword") != items_collected.end()) {
@@ -61,10 +84,7 @@ void theGame() {
       }
     } else if (move_to == "quit") {
       std::cout << "Bye Bye...\n";
-      std::exit(EXIT_FAILURE);
-    } else {
-      std::cout << "Invalid input!\n";
-      continue;
+      break;
     }
   }
 }
