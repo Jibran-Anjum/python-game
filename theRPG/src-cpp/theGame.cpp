@@ -3,10 +3,18 @@
 #include <thread>
 #include <vector>
 #include <algorithm>
+#include <string>
 
 #include "theGame.h"
 
+bool elementPresent(const std::vector<std::string>&, const std::string&);
+void addElement(std::vector<std::string>&, const std::string&, const std::string&);
+
 void theGame() {
+
+  bool sword = false;
+  bool dagger = false;
+  bool bow_and_arrow = false;
 
   std::vector<std::string> items_collected;
 
@@ -49,30 +57,32 @@ void theGame() {
       continue;
     }
 
-    if (move_to == "north") {
-      if (std::find(items_collected.begin(), items_collected.end(), "sword") != items_collected.end()) {
+    std::transform(move_to.begin(), move_to.end(), move_to.begin(), tolower);
+
+    if ((move_to) == "north") {
+      if (elementPresent(items_collected, "sword")) {
         std::cout << "You've already collected the sword.\n";
-        } else {
-          items_collected.push_back("sword");
-          std::cout << "sword is collected from north\n";
-        }
+      } else {
+        addElement(items_collected, "sword", move_to);
+        sword = true;
+      }
     } else if (move_to == "south") {
-      if (std::find(items_collected.begin(), items_collected.end(), "dagger") != items_collected.end()) {
+      if (elementPresent(items_collected, "dagger")) {
         std::cout << "You've already collected the dagger.\n";
       } else {
-        items_collected.push_back("dagger");
-        std::cout << "dagger is collected from south\n";
+        addElement(items_collected, "dagger", move_to);
+        dagger = true;
       }
     } else if (move_to == "east") {
-      if (std::find(items_collected.begin(), items_collected.end(), "bow and arrow") != items_collected.end()) {
+      if (elementPresent(items_collected, "bow and arrow")) {
         std::cout << "You've already collected bow and arrow.\n";
       } else {
-        items_collected.push_back("bow and arrow");
-        std::cout << "bow and arrow is collected from east\n";
+        addElement(items_collected, "bow and arrow", move_to);
+        bow_and_arrow = true;
       }
     } else if (move_to == "west") {
-      std::cout << "\nPrepare for battle... I hope you've collected all of the required weapons to kill the monster...\n\nGood Luck!";
-      if (std::find(items_collected.begin(), items_collected.end(), "sword") != items_collected.end() && std::find(items_collected.begin(), items_collected.end(), "dagger") != items_collected.end() && std::find(items_collected.begin(), items_collected.end(), "bow and arrow") != items_collected.end()) {
+      std::cout << "\nPrepare for battle... I hope you've collected all of the required weapons to kill the monster...\n\nGood Luck!\n";
+      if (sword && dagger && bow_and_arrow) {
         std::cout << "\nThe battle has begun...\n";
         std::this_thread::sleep_for(std::chrono::seconds(2));
         std::cout << "Congratulations you've taken down the Monster!\n";
@@ -85,6 +95,25 @@ void theGame() {
     } else if (move_to == "quit") {
       std::cout << "Bye Bye...\n";
       break;
+    } else {
+      std::cout << "Invalid Input!\n";
     }
+  }
+}
+
+bool elementPresent(const std::vector<std::string>& elements, const std::string& elem) {
+
+  if (std::find(elements.begin(), elements.end(), elem) != elements.end()) {
+    return true;
+  }
+
+  return false;;
+}
+
+void addElement(std::vector<std::string>& elements, const std::string& elem, const std::string& location) {
+
+  if (std::find(elements.begin(), elements.end(), elem) == elements.end()) {
+    elements.push_back(elem);
+    std::cout << elem << " is collected from " << location << "\n";
   }
 }

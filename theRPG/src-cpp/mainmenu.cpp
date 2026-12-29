@@ -1,3 +1,7 @@
+#include <iostream>
+#include <string>
+#include <algorithm>
+
 #include "mainmenu.h"
 #include "theGame.h"
 
@@ -15,6 +19,8 @@ void menu() {
 
     std::cout << ">> ";
     std::cin >> choice;
+
+    std::transform(choice.begin(), choice.end(), choice.begin(), tolower);
 
     if (!std::cin) {
       return;
