@@ -1,5 +1,7 @@
+#include <ios>
 #include <iostream>
 #include <chrono>
+#include <limits>
 #include <thread>
 #include <vector>
 #include <algorithm>
@@ -23,8 +25,12 @@ void theGame() {
 
   std::cout << "Enter name: ";
   
-  std::cin >> name;
+  // std::cin >> name;
+
+  std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
   
+  std::getline(std::cin, name);
+
   // cin check
   if (!std::cin) {
     return;
@@ -38,13 +44,22 @@ void theGame() {
     std::cout << ">> ";
 
     if (!(std::cin >> move_to)) {
-      
-      if (std::cin.eof() || std::cin.bad() || move_to == "quit") {
+      // std::cin.eof(): when EOF is reached (Ctr-d (linux/mac) / Ctrl-z
+      // (windows) is pressed) std::cin.bad(): checks for fatal hardware  or
+      // system-level read error
+      if (std::cin.eof() || std::cin.bad() || move_to == "quit") { 
         break;
       }
-      
+
+      // when std::cin fails it enters a fail state and locks up. This resets
+      // the error flag so std::cin can work again
       std::cin.clear();
+
+      // But even after clearing the error, the bad text that the user typed
+      // is still sitting in the input buffer. This line flushes out and
+      // discards everything in the buffer up to the newline (\n)
       std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
       std::cout << "Invalid Input\n";
       continue;
     }
