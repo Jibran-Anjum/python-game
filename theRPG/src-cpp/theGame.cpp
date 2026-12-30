@@ -7,8 +7,9 @@
 
 #include "theGame.h"
 
+void message(const std::string&);
 bool elementPresent(const std::vector<std::string>&, const std::string&);
-void addElement(std::vector<std::string>&, const std::string&, const std::string&);
+bool collectItem(std::vector<std::string>&, const std::string&, const std::string&);
 
 void theGame() {
 
@@ -28,18 +29,9 @@ void theGame() {
   if (!std::cin) {
     return;
   }
-  
-  std::cout << "-------------------------------\n";
-  std::cout << "Welcome " + name + "...\n\n";
-  std::cout << "You've Begin to play the game!\n\n";
-  std::cout << "Here's your challenge;\n";
-  std::cout << "\t1. move to 'North'\n";
-  std::cout << "\t2. move to 'South'\n";
-  std::cout << "\t3. move to 'East'\n\n";
-  std::cout << "There you'll find weapons to collect.\n";
-  std::cout << "\nMove to 'West' if you think you have collected the tools to fight the monster.\n\n";
-  std::cout << "If you want to quit (because you're scare) just type 'quit'\n";
-  std::cout << "-------------------------------\n";
+
+  // print message
+  message(name);
 
   while (true) {
     std::string move_to = "";
@@ -60,26 +52,11 @@ void theGame() {
     std::transform(move_to.begin(), move_to.end(), move_to.begin(), tolower);
 
     if ((move_to) == "north") {
-      if (elementPresent(items_collected, "sword")) {
-        std::cout << "You've already collected the sword.\n";
-      } else {
-        addElement(items_collected, "sword", move_to);
-        sword = true;
-      }
+      sword = collectItem(items_collected, "sword", move_to) || sword;
     } else if (move_to == "south") {
-      if (elementPresent(items_collected, "dagger")) {
-        std::cout << "You've already collected the dagger.\n";
-      } else {
-        addElement(items_collected, "dagger", move_to);
-        dagger = true;
-      }
+      dagger = collectItem(items_collected, "dagger", move_to) || dagger;
     } else if (move_to == "east") {
-      if (elementPresent(items_collected, "bow and arrow")) {
-        std::cout << "You've already collected bow and arrow.\n";
-      } else {
-        addElement(items_collected, "bow and arrow", move_to);
-        bow_and_arrow = true;
-      }
+      bow_and_arrow = collectItem(items_collected, "bow and arrow", move_to) || bow_and_arrow;
     } else if (move_to == "west") {
       std::cout << "\nPrepare for battle... I hope you've collected all of the required weapons to kill the monster...\n\nGood Luck!\n";
       if (sword && dagger && bow_and_arrow) {
@@ -101,6 +78,20 @@ void theGame() {
   }
 }
 
+void message(const std::string& name) {
+  std::cout << "-------------------------------\n";
+  std::cout << "Welcome " + name + "...\n\n";
+  std::cout << "You've Begin to play the game!\n\n";
+  std::cout << "Here's your challenge;\n";
+  std::cout << "\t1. move to 'North'\n";
+  std::cout << "\t2. move to 'South'\n";
+  std::cout << "\t3. move to 'East'\n\n";
+  std::cout << "There you'll find weapons to collect.\n";
+  std::cout << "\nMove to 'West' if you think you have collected the tools to fight the monster.\n\n";
+  std::cout << "If you want to quit (because you're scare) just type 'quit'\n";
+  std::cout << "-------------------------------\n";
+}
+
 bool elementPresent(const std::vector<std::string>& elements, const std::string& elem) {
 
   if (std::find(elements.begin(), elements.end(), elem) != elements.end()) {
@@ -110,10 +101,16 @@ bool elementPresent(const std::vector<std::string>& elements, const std::string&
   return false;;
 }
 
-void addElement(std::vector<std::string>& elements, const std::string& elem, const std::string& location) {
 
-  if (std::find(elements.begin(), elements.end(), elem) == elements.end()) {
-    elements.push_back(elem);
-    std::cout << elem << " is collected from " << location << "\n";
+bool collectItem(std::vector<std::string>& weapons, const std::string& weapon,
+                 const std::string& position) {
+
+  if (elementPresent(weapons, weapon)) {
+    std::cout << "You've already collected the " << weapon << ".\n";
+  } else {
+    weapons.push_back(weapon);
+    std::cout << weapon << " is collected from " << position << ".\n";
+    return true;
   }
+  return false;
 }
